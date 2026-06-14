@@ -1,0 +1,63 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: vendor_risk_mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - platform_network
+
+  redis:
+    image: redis:7.0-alpine
+    container_name: vendor_risk_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - platform_network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vendor_risk_backend
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - NODE_ENV=production
+      - MONGODB_URI=mongodb://mongodb:27017/vendor_risk_db
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=super_secret_access_key_12345678
+      - JWT_REFRESH_SECRET=super_secret_refresh_key_87654321
+      - STRIPE_SECRET_KEY=sk_test_mock_key
+      - GROQ_API_KEY=gsk_mock_key_here
+      - GROQ_MODEL=llama-3.3-70b-versatile
+      - CLIENT_URL=http://localhost:5173
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - platform_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: vendor_risk_frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - platform_network
+
+volumes:
+  mongo_data:
+
+networks:
+  platform_network:
+    driver: bridge
